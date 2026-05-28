@@ -1,4 +1,12 @@
 
+import os
+
+# ---------- PLAYWRIGHT FIX ---------- #
+
+os.system("playwright install chromium")
+
+# ---------- IMPORTS ---------- #
+
 import streamlit as st
 import pandas as pd
 
@@ -19,22 +27,28 @@ from backend.resume_parser import (
     extract_skills
 )
 
-# ---------------- PAGE ---------------- #
+# ---------- PAGE CONFIG ---------- #
 
 st.set_page_config(
     page_title="AI Job Hunter",
     layout="wide"
 )
 
-# ---------------- TITLE ---------------- #
+# ---------- TITLE ---------- #
 
 st.title("🤖 AI Job Hunter Agent")
 
 st.markdown(
-    "Find latest jobs from LinkedIn, Indeed & Naukri 🚀"
+    """
+Search latest jobs from:
+
+✅ LinkedIn  
+✅ Indeed  
+✅ Naukri
+"""
 )
 
-# ---------------- INPUTS ---------------- #
+# ---------- INPUTS ---------- #
 
 keyword = st.text_input(
     "💼 Enter Job Role",
@@ -42,7 +56,7 @@ keyword = st.text_input(
 )
 
 locations = st.text_input(
-    "📍 Enter Locations",
+    "📍 Enter Locations (comma separated)",
     "Pune, Mumbai, Bangalore"
 )
 
@@ -55,6 +69,8 @@ user_email = st.text_input(
     "📧 Enter Your Email"
 )
 
+# ---------- SAVE EMAIL ---------- #
+
 if user_email:
 
     with open(
@@ -64,16 +80,18 @@ if user_email:
 
         f.write(user_email)
 
+# ---------- RESUME ---------- #
+
 resume = st.file_uploader(
     "📄 Upload Resume",
     type=['pdf']
 )
 
-# ---------------- BUTTON ---------------- #
+# ---------- BUTTON ---------- #
 
 if st.button("🚀 Find Jobs"):
 
-    # ---------- RESUME ---------- #
+    # ---------- RESUME PROCESS ---------- #
 
     if resume:
 
@@ -102,20 +120,40 @@ if st.button("🚀 Find Jobs"):
         "🔍 Searching Latest Jobs..."
     ):
 
-        linkedin_df = scrape_linkedin_jobs(
-            keyword,
-            location_list
-        )
+        try:
 
-        indeed_df = scrape_indeed_jobs(
-            keyword,
-            location_list
-        )
+            linkedin_df = scrape_linkedin_jobs(
+                keyword,
+                location_list
+            )
 
-        naukri_df = scrape_naukri_jobs(
-            keyword,
-            location_list
-        )
+        except:
+
+            linkedin_df = pd.DataFrame()
+
+        try:
+
+            indeed_df = scrape_indeed_jobs(
+                keyword,
+                location_list
+            )
+
+        except:
+
+            indeed_df = pd.DataFrame()
+
+        try:
+
+            naukri_df = scrape_naukri_jobs(
+                keyword,
+                location_list
+            )
+
+        except:
+
+            naukri_df = pd.DataFrame()
+
+        # ---------- COMBINE ---------- #
 
         df = pd.concat([
             linkedin_df,
@@ -129,6 +167,14 @@ if st.button("🚀 Find Jobs"):
         f"🔥 Total Jobs Found: {len(df)}"
     )
 
+    # ---------- NO JOBS ---------- #
+
+    if len(df) == 0:
+
+        st.warning(
+            "No jobs found 😅"
+        )
+
     # ---------- JOB CARDS ---------- #
 
     for index, row in df.iterrows():
@@ -136,45 +182,67 @@ if st.button("🚀 Find Jobs"):
         with st.container(border=True):
 
             st.subheader(
-                row['title']
+                row.get(
+                    'title',
+                    'No Title'
+                )
             )
 
             st.write(
                 "🌐 Platform:",
-                row['platform']
+                row.get(
+                    'platform',
+                    'Unknown'
+                )
             )
 
             st.write(
                 "🏢 Company:",
-                row['company']
+                row.get(
+                    'company',
+                    'Unknown'
+                )
             )
 
             st.write(
                 "📍 Location:",
-                row['location']
+                row.get(
+                    'location',
+                    'Unknown'
+                )
             )
 
             st.write(
                 "⏰ Posted:",
-                row['posted']
+                row.get(
+                    'posted',
+                    'Recently'
+                )
             )
 
             st.write(
                 "📝 Description:",
-                row['description']
+                row.get(
+                    'description',
+                    'No Description'
+                )
             )
 
             st.link_button(
-                "🚀 Apply",
-                row['link']
+                "🚀 Apply Now",
+                row.get(
+                    'link',
+                    'https://linkedin.com'
+                )
             )
 
             st.divider()
 
-# ---------------- FOOTER ---------------- #
+# ---------- FOOTER ---------- #
 
 st.markdown("---")
 
 st.caption(
-    "Built with ❤️ using AI + Streamlit + Playwright"
+    "Built with ❤️ using Python, Streamlit, Playwright & AI"
 )
+
